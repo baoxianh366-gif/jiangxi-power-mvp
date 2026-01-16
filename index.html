@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>江西电力市场规则闯关系统</title>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%);
+            --card-bg: rgba(255, 255, 255, 0.08);
+            --card-border: rgba(255, 255, 255, 0.1);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-color: #38bdf8;
+            --success-color: #4ade80;
+            --error-color: #f87171;
+            --warning-color: #fbbf24;
+            --locked-color: #475569;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            line-height: 1.5;
+        }
+
+        /* --- Layout --- */
+        .app-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Header --- */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            margin-bottom: 30px;
+            border: 1px solid var(--card-border);
+        }
+
+        .user-stats {
+            display: flex;
+            gap: 20px;
+            font-weight: 600;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* --- Navigation/Pages --- */
+        .page {
+            display: none;
+            animation: fadeIn 0.4s ease-out;
+            flex: 1;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- Map View --- */
+        .map-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            padding-bottom: 40px;
+        }
+
+        .level-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 25px;
+            position: relative;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            overflow: hidden;
+        }
+
+        .level-card.locked {
+            opacity: 0.6;
+            cursor: not-allowed;
+            filter: grayscale(0.8);
+        }
+
+        .level-card:not(.locked):hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.12);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+            border-color: var(--accent-color);
+        }
+
+        .level-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .level-num {
+            font-size: 0.9em;
+            color: var(--accent-color);
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .level-title {
+            font-size: 1.25em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .level-info {
+            display: flex;
+            gap: 15px;
+            font-size: 0.85em;
+            color: var(--text-secondary);
+            margin-bottom: 15px;
+        }
+
+        .progress-bar-bg {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: var(--success-color);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        /* --- Sub-Level Navigation --- */
+        .sub-level-nav {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            background: rgba(0,0,0,0.2);
+            padding: 10px;
+            border-radius: 12px;
+            overflow-x: auto;
+        }
+
+        .sub-level-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-secondary);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+            font-weight: 600;
+        }
+
+        .sub-level-btn:hover {
+            background: rgba(255,255,255,0.05);
+        }
+
+        .sub-level-btn.active {
+            background: var(--accent-color);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(56, 189, 248, 0.3);
+        }
+
+        /* --- Learning Section --- */
+        .section-nav {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            overflow-x: auto;
+            padding-bottom: 5px;
+        }
+
+        .nav-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: var(--text-secondary);
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+
+        .nav-btn.active {
+            background: var(--accent-color);
+            color: #fff;
+            font-weight: bold;
+        }
+
+        /* Knowledge Cards */
+        .knowledge-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .info-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid var(--card-border);
+        }
+
+        .info-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+
+        .info-icon {
+            font-size: 1.5em;
+            background: rgba(255, 255, 255, 0.1);
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+
+        .info-title {
+            font-weight: bold;
+            font-size: 1.1em;
+            flex: 1;
+        }
+
+        .info-details {
+            font-size: 0.9em;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Quiz Section */
+        .quiz-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 16px;
+            border: 1px solid var(--card-border);
+        }
+
+        .question-card {
+            margin-bottom: 20px;
+            animation: fadeIn 0.3s;
+        }
+
+        .question-text {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 12px;
+        }
+
+        /* Quiz Option Styles */
+        .option-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--card-border);
+            padding: 15px;
+            border-radius: 10px;
+            color: var(--text-primary);
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .option-btn:hover:not(.disabled) {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .option-btn.selected {
+            border-color: var(--accent-color);
+            background: rgba(56, 189, 248, 0.1);
+        }
+
+        .option-btn.correct {
+            background: rgba(74, 222, 128, 0.2);
+            border-color: var(--success-color);
+            color: var(--success-color);
+        }
+
+        .option-btn.wrong {
+            background: rgba(248, 113, 113, 0.2);
+            border-color: var(--error-color);
+            color: var(--error-color);
+        }
+
+        /* True/False Switch */
+        .tf-container {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin: 30px 0;
+        }
+        
+        .tf-btn {
+            padding: 15px 40px;
+            border-radius: 30px;
+            font-weight: bold;
+            font-size: 1.2em;
+            cursor: pointer;
+            border: 2px solid rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.05);
+            color: var(--text-secondary);
+            transition: all 0.3s;
+        }
+
+        .tf-btn.active-true { background: var(--success-color); color: #000; border-color: var(--success-color); }
+        .tf-btn.active-false { background: var(--error-color); color: #fff; border-color: var(--error-color); }
+
+        /* Case Study */
+        .case-content {
+            background: rgba(0,0,0,0.2);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid var(--warning-color);
+            font-size: 0.95em;
+            line-height: 1.6;
+        }
+
+        .explanation {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            font-size: 0.9em;
+            display: none;
+            border-left: 4px solid var(--accent-color);
+        }
+
+        .explanation.show {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        /* Simulator Game */
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            background: rgba(0,0,0,0.2);
+            padding: 10px 20px;
+            border-radius: 12px;
+        }
+
+        .game-area {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            gap: 20px;
+            height: 600px;
+        }
+
+        .card-pool {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+            padding: 15px;
+            overflow-y: auto;
+            border: 1px solid var(--card-border);
+            position: relative;
+        }
+
+        .game-card {
+            background: #fff;
+            color: #1e293b;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: grab;
+            transition: all 0.2s;
+            border-left: 4px solid var(--accent-color);
+            font-size: 0.9em;
+            position: relative;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .game-card:active {
+            cursor: grabbing;
+            transform: scale(1.02);
+        }
+
+        .game-card.dragging {
+            opacity: 0.5;
+        }
+
+        .drop-zones {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        .drop-zone {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .drop-zone.drag-over {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: var(--accent-color);
+            transform: scale(1.02);
+        }
+
+        .drop-zone.correct-flash {
+            animation: flashGreen 0.5s;
+        }
+
+        .drop-zone.wrong-flash {
+            animation: flashRed 0.5s;
+        }
+
+        @keyframes flashGreen {
+            0% { background: rgba(74, 222, 128, 0.5); }
+            100% { background: rgba(255, 255, 255, 0.05); }
+        }
+
+        @keyframes flashRed {
+            0% { background: rgba(248, 113, 113, 0.5); }
+            100% { background: rgba(255, 255, 255, 0.05); }
+        }
+
+        .zone-icon {
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .zone-label {
+            font-weight: bold;
+        }
+
+        /* Particle Effect */
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            animation: particleFly 1s ease-out forwards;
+            font-size: 1.2em;
+        }
+
+        @keyframes particleFly {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+        }
+
+        /* Result Page */
+        .result-container {
+            text-align: center;
+            max-width: 600px;
+            margin: 50px auto;
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 20px;
+            border: 1px solid var(--card-border);
+        }
+
+        .stars {
+            font-size: 3em;
+            margin: 20px 0;
+            letter-spacing: 10px;
+        }
+
+        .star.active { color: var(--warning-color); text-shadow: 0 0 20px var(--warning-color); }
+        .star.inactive { color: #475569; }
+
+        .score-display {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: var(--accent-color);
+            margin-bottom: 10px;
+        }
+
+        .action-btn {
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.2s;
+            font-weight: bold;
+        }
+
+        .action-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.4);
+        }
+
+        .secondary-btn {
+            background: transparent;
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+
+        .secondary-btn:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .game-area {
+                grid-template-columns: 1fr;
+                grid-template-rows: 150px 1fr;
+                height: auto;
+            }
+            .card-pool {
+                display: flex;
+                overflow-x: auto;
+                white-space: nowrap;
+                padding-bottom: 10px;
+            }
+            .game-card {
+                display: inline-block;
+                width: 160px;
+                margin-right: 10px;
+                white-space: normal;
+                vertical-align: top;
+            }
+            .drop-zones {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* Utility */
+        .hidden { display: none !important; }
+        .text-green { color: var(--success-color); }
+        .text-red { color: var(--error-color); }
+        .combo-text {
+            color: var(--warning-color);
+            font-weight: bold;
+            font-size: 1.2em;
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes popIn {
+            from { transform: scale(0); }
+            to { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Header -->
+    <header>
+        <div class="logo">
+            <span style="font-size: 1.5em; font-weight: bold;">⚡ 江西电力市场</span>
+            <span style="font-size: 0.8em; color: var(--text-secondary); margin-left: 10px;">学习闯关系统 MVP</span>
+        </div>
+        <div class="user-stats">
+            <div class="stat-item">
+                <span class="stat-icon">⭐</span>
+                <span id="total-score">0</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-icon">🔓</span>
+                <span id="levels-unlocked">1/7</span>
+            </div>
+        </div>
+    </header>
+
+    <div id="pages">
+        <!-- 1. Map Page -->
+        <div id="page-map" class="page active">
+            <h2 style="margin-bottom: 20px;">关卡地图</h2>
+            <div class="map-grid" id="level-grid">
+                <!-- Levels will be injected by JS -->
+            </div>
+            <div style="margin-top: 30px; padding: 20px; background: rgba(0,0,0,0.2); border-radius: 12px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                    <span>总体学习进度</span>
+                    <span id="overall-progress-text">0%</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="overall-progress-bar" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Level Detail Page -->
+        <div id="page-level" class="page">
+            <div style="display:flex; align-items:center; margin-bottom:20px;">
+                <button onclick="router.go('map')" style="background:none; border:none; color:white; font-size:1.5em; cursor:pointer; margin-right:15px;">←</button>
+                <div>
+                    <h2 id="current-level-title">第1关：市场准入篇</h2>
+                    <p style="color:var(--text-secondary); font-size:0.9em;" id="current-level-subtitle">经营主体与注册流程</p>
+                </div>
+            </div>
+
+            <!-- Sub-Level Navigation -->
+            <div class="sub-level-nav" id="sub-level-nav">
+                <!-- Injected via JS -->
+            </div>
+
+            <div class="section-nav">
+                <button class="nav-btn active" onclick="levelManager.switchTab('learn')">📖 知识学习</button>
+                <button class="nav-btn" onclick="levelManager.switchTab('quiz')">✍️ 题目挑战</button>
+                <button class="nav-btn" id="btn-tab-game" onclick="levelManager.switchTab('game')">🎮 模拟实战</button>
+            </div>
+
+            <!-- Tab: Learn -->
+            <div id="tab-learn" class="tab-content">
+                <div class="knowledge-container" id="knowledge-content">
+                    <!-- Content injected by JS -->
+                </div>
+                <div style="text-align:center; margin-top:30px;">
+                    <button class="action-btn" onclick="levelManager.switchTab('quiz')">开始答题挑战 →</button>
+                </div>
+            </div>
+
+            <!-- Tab: Quiz -->
+            <div id="tab-quiz" class="tab-content hidden">
+                <div class="quiz-container">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:20px; color:var(--text-secondary);">
+                        <span>进度: <span id="quiz-progress">1/5</span></span>
+                        <span>得分: <span id="quiz-score">0</span></span>
+                    </div>
+                    <div id="quiz-area">
+                        <!-- Question injected by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Game (Identity Simulator for 1-1) -->
+            <div id="tab-game" class="tab-content hidden">
+                <div class="game-header">
+                    <div>
+                        <h3>主体身份识别器</h3>
+                        <small style="color:var(--text-secondary)">拖拽卡片到正确的类型框</small>
+                    </div>
+                    <div style="text-align:right">
+                        <div style="font-size:1.2em; font-weight:bold;">
+                            得分: <span id="game-score" class="text-green">0</span>
+                            <span id="combo-display" class="combo-text hidden">COMBO x2!</span>
+                        </div>
+                        <div>⏱️ <span id="game-timer">60</span>s | 剩余: <span id="game-remaining">0</span></div>
+                    </div>
+                </div>
+                
+                <div id="game-start-overlay" style="text-align:center; padding:50px; background:var(--card-bg); border-radius:12px;">
+                    <h3>准备好了吗？</h3>
+                    <p style="margin:20px 0; color:var(--text-secondary)">需要在60秒内完成10个主体的分类匹配。<br>连续正确有额外加分！</p>
+                    <button class="action-btn" onclick="simulator.start()">开始挑战</button>
+                </div>
+
+                <div id="game-play-area" class="game-area hidden">
+                    <div class="card-pool" id="game-pool">
+                        <!-- Draggable cards -->
+                    </div>
+                    <div class="drop-zones" id="game-zones">
+                        <!-- Drop zones -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Result Page -->
+        <div id="page-result" class="page">
+            <div class="result-container">
+                <h2 id="result-title">🎉 关卡完成！</h2>
+                <div class="stars" id="result-stars">
+                    <span class="star">★</span><span class="star">★</span><span class="star">★</span>
+                </div>
+                <div class="score-display" id="result-score">95</div>
+                <p style="color:var(--text-secondary); margin-bottom:30px;" id="result-msg">太棒了！你已经掌握了核心知识。</p>
+                
+                <div id="badges" style="display:flex; justify-content:center; gap:15px; margin-bottom:30px;">
+                    <!-- Badges injected -->
+                </div>
+
+                <div>
+                    <button class="action-btn" onclick="router.go('map')">返回地图</button>
+                    <button class="action-btn secondary-btn" onclick="levelManager.resetLevel()">重新挑战</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- Data ---
+    const LEVELS = [
+        { id: 1, title: "市场准入篇", subtitle: "经营主体与注册流程", stars: 0, locked: false, progress: 0 },
+        { id: 2, title: "中长期基础", subtitle: "交易品种与合同要素", stars: 0, locked: true, progress: 0 },
+        { id: 3, title: "交易方式篇", subtitle: "双边、竞价与撮合", stars: 0, locked: true, progress: 0 },
+        { id: 4, title: "价格与电量", subtitle: "48时段与约束计算", stars: 0, locked: true, progress: 0 },
+        { id: 5, title: "绿色电力", subtitle: "绿电交易与绿证", stars: 0, locked: true, progress: 0 },
+        { id: 6, title: "结算体系", subtitle: "电费结算与偏差", stars: 0, locked: true, progress: 0 },
+        { id: 7, title: "综合实战", subtitle: "全流程模拟交易", stars: 0, locked: true, progress: 0 }
+    ];
+
+    const SUB_LEVELS = {
+        1: [
+            { id: '1-1', title: '1-1 经营主体类型识别', hasSimulator: true },
+            { id: '1-2', title: '1-2 注册条件判断', hasSimulator: false } // 1-2 uses Quiz mode for cases
+        ]
+    };
+
+    const KNOWLEDGE_DB = {
+        '1-1': [
+            { title: "发电企业", icon: "🏭", desc: "拥有发电厂，取得电力业务许可证，单机容量6MW及以上。包括燃煤、燃气、水电、新能源等。" },
+            { title: "售电公司", icon: "🏢", desc: "资产总额不低于2000万元，具备信息系统，不拥有电网资产，负责代理用户购电。" },
+            { title: "电力用户", icon: "🏭", desc: "经营性用户。批发用户需接入110kV及以上且年用电量5000万kWh以上；其他为零售用户。" },
+            { title: "新型储能", icon: "🔋", desc: "独立计量、独立控制，可独立参与电力市场交易的电化学储能、压缩空气储能等。" },
+            { title: "虚拟电厂", icon: "🌐", desc: "聚合分布式电源、可控负荷、储能等资源，作为一个整体参与电网调度和市场交易。" }
+        ],
+        '1-2': [
+            { title: "发电企业准入", icon: "⚡", desc: "依法取得核准/备案文件；取得电力业务许可证；单机容量6MW及以上；签订并网调度协议。" },
+            { title: "售电公司准入", icon: "💼", desc: "资产总额≥2000万元；有固定场所和专职人员；具备信息系统和客户服务能力；无不良信用记录。" },
+            { title: "电力用户准入", icon: "🏭", desc: "工商业用户原则上全部参与市场；批发用户需110kV及以上；经营性用户需符合产业政策。" },
+            { title: "注册流程", icon: "📝", desc: "申请 → 承诺 → 审查(5个工作日) → 公示(售电公司10个工作日) → 生效。" }
+        ]
+    };
+
+    const QUIZ_DB = {
+        '1-1': [
+            { type: 'sc', q: "江西电力市场中，下列哪项不属于市场经营主体？", options: ["发电企业", "售电公司", "电网企业", "电力用户"], answer: 2, explanation: "电网企业主要负责输配电服务，不参与市场竞争。" },
+            { type: 'sc', q: "批发用户参与市场的电压等级要求原则上为？", options: ["10kV及以上", "35kV及以上", "110kV及以上", "220kV及以上"], answer: 2, explanation: "批发用户原则上需接入电压等级110kV及以上。" },
+            { type: 'sc', q: "售电公司注册时的资产总额不得低于多少人民币？", options: ["500万元", "1000万元", "2000万元", "5000万元"], answer: 2, explanation: "售电公司资产总额不得低于2000万元人民币。" },
+            { type: 'sc', q: "发电企业参与市场的单台机组容量门槛是？", options: ["1MW及以上", "6MW及以上", "10MW及以上", "30MW及以上"], answer: 1, explanation: "发电企业单台机组容量需达到6MW及以上。" },
+            { type: 'sc', q: "下列哪项属于“新型经营主体”？", options: ["燃煤电厂", "虚拟电厂", "居民用户", "电网公司"], answer: 1, explanation: "新型经营主体包括新型储能、虚拟电厂等。" },
+            { type: 'match', q: "请在模拟实战中完成主体匹配挑战", options: [], answer: 0, explanation: "请前往模拟实战标签页完成挑战。" }
+        ],
+        '1-2': [
+            // TF
+            { type: 'tf', q: "发电企业的单台机组容量必须达到6兆瓦及以上才能参与市场。", answer: true, explanation: "规则第六条规定，发电企业单台机组容量需6MW及以上。" },
+            { type: 'tf', q: "售电公司注册后需要进行10个工作日的公示期。", answer: true, explanation: "售电公司需公示10个工作日，其他主体免公示。" },
+            { type: 'tf', q: "电网企业可以作为售电主体参与市场竞争。", answer: false, explanation: "电网企业不参与市场竞争，仅提供保底和代理购电。" },
+            { type: 'tf', q: "虚拟电厂需要具备聚合可调节负荷的能力。", answer: true, explanation: "虚拟电厂的核心能力之一是聚合和控制资源。" },
+            { type: 'tf', q: "批发用户年用电量门槛为3000万千瓦时。", answer: false, explanation: "批发用户年用电量门槛为5000万千瓦时。" },
+            { type: 'tf', q: "所有工商业用户都必须直接参与批发交易。", answer: false, explanation: "工商业用户可选择批发交易或通过售电公司零售交易。" },
+            { type: 'tf', q: "市场注册审查时限为10个工作日。", answer: false, explanation: "审查时限为5个工作日。" },
+            { type: 'tf', q: "企业信用记录不影响市场准入。", answer: false, explanation: "严重失信企业可能被限制准入。" },
+            // MC
+            { type: 'mc', q: "售电公司注册需要满足哪些条件？", options: ["资产≥2000万", "有专职人员", "有信息系统", "拥有配电网"], answer: [0, 1, 2], explanation: "售电公司不拥有电网资产。" },
+            { type: 'mc', q: "以下哪些属于新型经营主体？", options: ["独立储能", "虚拟电厂", "负荷聚合商", "燃煤电厂"], answer: [0, 1, 2], explanation: "燃煤电厂属于传统发电企业。" },
+            { type: 'mc', q: "市场注册流程包括哪些环节？", options: ["申请", "承诺", "审查", "公示"], answer: [0, 1, 2, 3], explanation: "完整流程包含申请、承诺、审查、公示和生效。" },
+            // Case
+            { type: 'case', q: "某公司资产1800万元，申请注册售电公司。", subQ: "该公司是否符合准入条件？", options: ["符合", "不符合"], answer: 1, explanation: "资产必须≥2000万元，1800万元不达标。" },
+            { type: 'case', q: "某发电厂单机容量5MW，欲参与市场。", subQ: "该电厂能否直接参与批发市场？", options: ["能", "不能"], answer: 1, explanation: "单机容量需≥6MW。" }
+        ]
+    };
+
+    const GAME_ENTITIES = [
+        { id: 1, name: "华能井冈山电厂", desc: "300MW燃煤机组", type: "generator" },
+        { id: 2, name: "赣江新区售电公司", desc: "注册资本2000万", type: "retailer" },
+        { id: 3, name: "南昌某钢铁集团", desc: "110kV专线供电", type: "user" },
+        { id: 4, name: "宜春锂电储能站", desc: "独立计量接入", type: "storage" },
+        { id: 5, name: "某负荷聚合商", desc: "聚合500个充电桩", type: "vpp" },
+        { id: 6, name: "江西某风电场", desc: "装机容量50MW", type: "generator" },
+        { id: 7, name: "九江某水泥厂", desc: "年用电8000万kWh", type: "user" },
+        { id: 8, name: "某能源服务公司", desc: "代理100家中小用户", type: "retailer" },
+        { id: 9, name: "某楼宇空调聚合", desc: "具备调节能力", type: "vpp" },
+        { id: 10, name: "磷酸铁锂电池站", desc: "参与调峰辅助服务", type: "storage" },
+        { id: 11, name: "抚州生物质电厂", desc: "装机12MW", type: "generator" },
+        { id: 12, name: "萍乡某化工企业", desc: "35kV接入", type: "user" }, /* Note: 35kV usually retail, but for classification it's user */
+        { id: 13, name: "省投资售电公司", desc: "国企背景", type: "retailer" },
+        { id: 14, name: "压缩空气储能示范", desc: "新型储能技术", type: "storage" },
+        { id: 15, name: "智慧园区虚拟电厂", desc: "源网荷储一体化", type: "vpp" }
+    ];
+
+    const ZONES = [
+        { id: "generator", label: "发电企业", icon: "🏭" },
+        { id: "retailer", label: "售电公司", icon: "🏢" },
+        { id: "user", label: "电力用户", icon: "🏭" },
+        { id: "storage", label: "新型储能", icon: "🔋" },
+        { id: "vpp", label: "虚拟电厂", icon: "🌐" }
+    ];
+
+    // --- State Management ---
+    const state = {
+        totalScore: 0,
+        currentLevelIdx: 0,
+        currentSubLevelId: '1-1',
+        quiz: {
+            currentIdx: 0,
+            score: 0,
+            answers: [],
+            completed: false
+        },
+        game: {
+            active: false,
+            score: 0,
+            completedCount: 0,
+            timer: 60,
+            combo: 0,
+            timerInterval: null
+        }
+    };
+
+    // --- Router ---
+    const router = {
+        go: (pageId) => {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(`page-${pageId}`).classList.add('active');
+            window.scrollTo(0, 0);
+            
+            if (pageId === 'map') renderMap();
+        }
+    };
+
+    // --- Level Manager ---
+    const levelManager = {
+        init: () => {
+            renderMap();
+        },
+
+        startLevel: (idx) => {
+            if (LEVELS[idx].locked) return;
+            state.currentLevelIdx = idx;
+            
+            // Default to first sub-level
+            const subLevels = SUB_LEVELS[LEVELS[idx].id];
+            if (subLevels) {
+                levelManager.switchSubLevel(subLevels[0].id);
+            } else {
+                // Fallback for levels without sub-levels defined yet
+                document.getElementById('current-level-title').innerText = `第${LEVELS[idx].id}关：${LEVELS[idx].title}`;
+                document.getElementById('sub-level-nav').innerHTML = '';
+            }
+            
+            router.go('level');
+        },
+
+        switchSubLevel: (subLevelId) => {
+            state.currentSubLevelId = subLevelId;
+            state.quiz = { currentIdx: 0, score: 0, answers: [], completed: false };
+            state.game = { active: false, score: 0, completedCount: 0, timer: 60, combo: 0, timerInterval: null };
+            
+            // Render Nav
+            const subLevels = SUB_LEVELS[LEVELS[state.currentLevelIdx].id];
+            const navContainer = document.getElementById('sub-level-nav');
+            navContainer.innerHTML = subLevels.map(sl => `
+                <button class="sub-level-btn ${sl.id === subLevelId ? 'active' : ''}" 
+                        onclick="levelManager.switchSubLevel('${sl.id}')">
+                    ${sl.title}
+                </button>
+            `).join('');
+
+            // Update Header
+            const currentSL = subLevels.find(sl => sl.id === subLevelId);
+            document.getElementById('current-level-title').innerText = currentSL.title;
+            
+            // Toggle Game Tab Visibility
+            const gameBtn = document.getElementById('btn-tab-game');
+            if (currentSL.hasSimulator) {
+                gameBtn.classList.remove('hidden');
+            } else {
+                gameBtn.classList.add('hidden');
+            }
+
+            // Reset Tab
+            levelManager.switchTab('learn');
+        },
+
+        switchTab: (tabId) => {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            
+            // Highlight active tab button
+            const btns = document.querySelectorAll('.nav-btn');
+            if(tabId === 'learn') {
+                btns[0].classList.add('active');
+                renderKnowledge();
+            }
+            if(tabId === 'quiz') {
+                btns[1].classList.add('active');
+                renderQuiz();
+            }
+            if(tabId === 'game') {
+                btns[2].classList.add('active');
+                // Don't auto-start game, show overlay
+                document.getElementById('game-start-overlay').classList.remove('hidden');
+                document.getElementById('game-play-area').classList.add('hidden');
+            }
+        },
+
+        finishSubLevel: () => {
+            // Calculate Score
+            const qData = QUIZ_DB[state.currentSubLevelId] || [];
+            const quizMax = qData.length * 10;
+            const quizScore = state.quiz.score * 10;
+            
+            let gameScore = 0;
+            if (state.currentSubLevelId === '1-1') {
+                gameScore = state.game.score;
+            }
+
+            const total = quizScore + gameScore;
+            
+            // Badges logic
+            const badgesEl = document.getElementById('badges');
+            badgesEl.innerHTML = '';
+            if (total >= 80) badgesEl.innerHTML += `<div style="text-align:center">🏆<br><small>优秀</small></div>`;
+            if (state.quiz.score === qData.length) badgesEl.innerHTML += `<div style="text-align:center">🧠<br><small>全对</small></div>`;
+
+            // Update UI
+            document.getElementById('result-score').innerText = total;
+            document.getElementById('result-msg').innerText = total >= 75 ? "恭喜通关！" : "还需要继续努力哦！";
+            
+            // Stars
+            let stars = 1;
+            if (total >= 75) stars = 2;
+            if (total >= 90) stars = 3;
+            
+            const starsEl = document.getElementById('result-stars');
+            starsEl.innerHTML = '';
+            for(let i=0; i<3; i++) {
+                starsEl.innerHTML += `<span class="star ${i < stars ? 'active' : 'inactive'}">★</span>`;
+            }
+
+            // Unlock next if passed
+            if (total >= 60) {
+                // Simplified progression logic
+                if (state.currentSubLevelId === '1-1') {
+                    // Just notify user to go to 1-2
+                    document.getElementById('result-msg').innerText += " 请继续挑战1-2！";
+                } else if (state.currentSubLevelId === '1-2') {
+                    LEVELS[0].progress = 100;
+                    LEVELS[0].stars = Math.max(LEVELS[0].stars, stars);
+                    LEVELS[1].locked = false;
+                }
+            }
+
+            router.go('result');
+        },
+
+        resetLevel: () => {
+            levelManager.switchSubLevel(state.currentSubLevelId);
+        }
+    };
+
+    // --- Render Functions ---
+    function renderMap() {
+        const grid = document.getElementById('level-grid');
+        grid.innerHTML = '';
+        let unlockedCount = 0;
+        LEVELS.forEach((lvl, idx) => {
+            if (!lvl.locked) unlockedCount++;
+            const card = document.createElement('div');
+            card.className = `level-card ${lvl.locked ? 'locked' : ''}`;
+            card.onclick = () => levelManager.startLevel(idx);
+            let starsHtml = '';
+            for(let i=0; i<3; i++) starsHtml += `<span style="color:${i < lvl.stars ? '#fbbf24' : '#475569'}">★</span>`;
+            card.innerHTML = `
+                <div class="level-header"><span class="level-num">LEVEL ${lvl.id}</span><div>${starsHtml}</div></div>
+                <div class="level-title">${lvl.title}</div>
+                <div class="level-info"><span>${lvl.subtitle}</span></div>
+                <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: ${lvl.progress}%"></div></div>
+                ${lvl.locked ? '<div style="margin-top:10px; font-size:0.8em;">🔒 需完成上一关解锁</div>' : ''}
+            `;
+            grid.appendChild(card);
+        });
+        document.getElementById('levels-unlocked').innerText = `${unlockedCount}/${LEVELS.length}`;
+    }
+
+    function renderKnowledge() {
+        const container = document.getElementById('knowledge-content');
+        const data = KNOWLEDGE_DB[state.currentSubLevelId] || [];
+        container.innerHTML = data.map(item => `
+            <div class="info-card">
+                <div class="info-header" onclick="this.nextElementSibling.classList.toggle('hidden')">
+                    <div class="info-icon">${item.icon}</div>
+                    <div class="info-title">${item.title}</div>
+                    <div style="font-size:0.8em; color:var(--accent-color)">▼</div>
+                </div>
+                <div class="info-details hidden">${item.desc}</div>
+            </div>
+        `).join('');
+        if(container.firstChild) container.firstChild.querySelector('.info-details').classList.remove('hidden');
+    }
+
+    // --- Quiz Engine ---
+    function renderQuiz() {
+        const qData = QUIZ_DB[state.currentSubLevelId] || [];
+        const qIdx = state.quiz.currentIdx;
+        const area = document.getElementById('quiz-area');
+
+        document.getElementById('quiz-progress').innerText = `${qIdx + 1}/${qData.length}`;
+        document.getElementById('quiz-score').innerText = state.quiz.score * 10;
+
+        if (qIdx >= qData.length) {
+            state.quiz.completed = true;
+            const hasSim = SUB_LEVELS[1].find(s => s.id === state.currentSubLevelId).hasSimulator;
+            area.innerHTML = `
+                <div style="text-align:center; padding:40px;">
+                    <h3>题目挑战完成！</h3>
+                    <p style="margin:20px 0;">你答对了 ${state.quiz.score} / ${qData.length} 题</p>
+                    ${hasSim ? 
+                        `<button class="action-btn" onclick="levelManager.switchTab('game')">进入模拟实战 →</button>` : 
+                        `<button class="action-btn" onclick="levelManager.finishSubLevel()">查看成绩 →</button>`
+                    }
+                </div>
+            `;
+            return;
+        }
+
+        const q = qData[qIdx];
+        let inputHtml = '';
+
+        if (q.type === 'sc') {
+            inputHtml = `<div class="options-grid">
+                ${q.options.map((opt, i) => `
+                    <div class="option-btn" onclick="handleQuizAnswer(${i}, this)">
+                        <span>${["A", "B", "C", "D"][i]}. ${opt}</span>
+                    </div>
+                `).join('')}
+            </div>`;
+        } else if (q.type === 'tf') {
+            inputHtml = `<div class="tf-container">
+                <div class="tf-btn" onclick="handleTFAnswer(true, this)">正确</div>
+                <div class="tf-btn" onclick="handleTFAnswer(false, this)">错误</div>
+            </div>`;
+        } else if (q.type === 'mc') {
+            inputHtml = `<div class="options-grid">
+                ${q.options.map((opt, i) => `
+                    <div class="option-btn" id="mc-opt-${i}" onclick="toggleMCSelection(${i})">
+                        <span>${opt}</span>
+                    </div>
+                `).join('')}
+            </div>
+            <div style="margin-top:20px; text-align:center;">
+                <button class="action-btn" onclick="submitMCAnswer()">提交答案</button>
+            </div>`;
+        } else if (q.type === 'case') {
+            inputHtml = `<div class="case-content"><strong>案例：</strong>${q.q}</div>
+            <div class="question-text">${q.subQ}</div>
+            <div class="options-grid">
+                ${q.options.map((opt, i) => `
+                    <div class="option-btn" onclick="handleQuizAnswer(${i}, this)">
+                        <span>${opt}</span>
+                    </div>
+                `).join('')}
+            </div>`;
+        } else if (q.type === 'match') {
+            inputHtml = `<div style="text-align:center; padding:20px; background:rgba(255,255,255,0.05); border-radius:8px;">
+                <p>此题需在“模拟实战”中完成</p>
+                <button class="action-btn" onclick="nextQuestion()">跳过 (计分在模拟器中)</button>
+            </div>`;
+        }
+
+        area.innerHTML = `
+            <div class="question-card">
+                ${q.type !== 'case' ? `<div class="question-text">${qIdx + 1}. ${q.q}</div>` : ''}
+                ${inputHtml}
+                <div class="explanation" id="explanation">
+                    <strong>解析：</strong> ${q.explanation}
+                    <div style="margin-top:15px; text-align:right;">
+                        <button class="action-btn" style="padding:5px 15px; font-size:0.9em;" onclick="nextQuestion()">下一题</button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    window.handleQuizAnswer = (selectedIndex, btnElement) => {
+        if (document.getElementById('explanation').classList.contains('show')) return;
+        
+        const q = QUIZ_DB[state.currentSubLevelId][state.quiz.currentIdx];
+        const isCorrect = selectedIndex === q.answer;
+        
+        if (isCorrect) {
+            btnElement.classList.add('correct');
+            state.quiz.score++;
+        } else {
+            btnElement.classList.add('wrong');
+            // Highlight correct one if possible
+            const siblings = btnElement.parentElement.children;
+            if(siblings[q.answer]) siblings[q.answer].classList.add('correct');
+        }
+        showExplanation();
+    };
+
+    window.handleTFAnswer = (boolVal, btnElement) => {
+        if (document.getElementById('explanation').classList.contains('show')) return;
+        const q = QUIZ_DB[state.currentSubLevelId][state.quiz.currentIdx];
+        const isCorrect = boolVal === q.answer;
+        
+        if(isCorrect) {
+            btnElement.classList.add(boolVal ? 'active-true' : 'active-false');
+            state.quiz.score++;
+        } else {
+            btnElement.style.opacity = '0.5';
+            // Show correct
+            const siblings = btnElement.parentElement.children;
+            const correctBtn = boolVal ? siblings[1] : siblings[0];
+            correctBtn.classList.add(!boolVal ? 'active-true' : 'active-false');
+        }
+        showExplanation();
+    };
+
+    let mcSelection = [];
+    window.toggleMCSelection = (idx) => {
+        const btn = document.getElementById(`mc-opt-${idx}`);
+        if(mcSelection.includes(idx)) {
+            mcSelection = mcSelection.filter(i => i !== idx);
+            btn.classList.remove('selected');
+        } else {
+            mcSelection.push(idx);
+            btn.classList.add('selected');
+        }
+    };
+
+    window.submitMCAnswer = () => {
+        if (document.getElementById('explanation').classList.contains('show')) return;
+        const q = QUIZ_DB[state.currentSubLevelId][state.quiz.currentIdx];
+        
+        // Sort and compare arrays
+        const correct = q.answer.sort().toString() === mcSelection.sort().toString();
+        
+        mcSelection.forEach(idx => {
+            const btn = document.getElementById(`mc-opt-${idx}`);
+            if(q.answer.includes(idx)) btn.classList.add('correct');
+            else btn.classList.add('wrong');
+        });
+        
+        // Highlight missed correct answers
+        q.answer.forEach(idx => {
+             const btn = document.getElementById(`mc-opt-${idx}`);
+             if(!mcSelection.includes(idx)) btn.classList.add('correct');
+        });
+
+        if(correct) state.quiz.score++;
+        mcSelection = [];
+        showExplanation();
+    };
+
+    function showExplanation() {
+        document.getElementById('explanation').classList.add('show');
+        document.getElementById('quiz-score').innerText = state.quiz.score * 10;
+    }
+
+    window.nextQuestion = () => {
+        state.quiz.currentIdx++;
+        renderQuiz();
+    };
+
+    // --- Simulator Engine (L1-1) ---
+    const simulator = {
+        start: () => {
+            document.getElementById('game-start-overlay').classList.add('hidden');
+            document.getElementById('game-play-area').classList.remove('hidden');
+            
+            state.game.active = true;
+            state.game.score = 0;
+            state.game.completedCount = 0;
+            state.game.timer = 60;
+            state.game.combo = 0;
+            
+            simulator.renderZones();
+            simulator.refillPool();
+            
+            clearInterval(state.game.timerInterval);
+            state.game.timerInterval = setInterval(() => {
+                state.game.timer--;
+                document.getElementById('game-timer').innerText = state.game.timer;
+                if(state.game.timer <= 0) simulator.end(false);
+            }, 1000);
+        },
+
+        renderZones: () => {
+            const zones = document.getElementById('game-zones');
+            zones.innerHTML = ZONES.map(z => `
+                <div class="drop-zone" id="zone-${z.id}" 
+                     ondragover="simulator.allowDrop(event)" 
+                     ondrop="simulator.drop(event, '${z.id}')">
+                    <div class="zone-icon">${z.icon}</div>
+                    <div class="zone-label">${z.label}</div>
+                </div>
+            `).join('');
+        },
+
+        refillPool: () => {
+            const pool = document.getElementById('game-pool');
+            pool.innerHTML = '';
+            // Pick random 10 for the session or use all
+            const deck = [...GAME_ENTITIES].sort(() => 0.5 - Math.random()).slice(0, 10);
+            document.getElementById('game-remaining').innerText = deck.length;
+            
+            deck.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'game-card';
+                card.draggable = true;
+                card.id = `card-${item.id}`;
+                card.dataset.type = item.type;
+                card.innerHTML = `<strong>${item.name}</strong><br>${item.desc}`;
+                card.ondragstart = (e) => {
+                    e.dataTransfer.setData("text", item.id);
+                    e.target.classList.add('dragging');
+                };
+                card.ondragend = (e) => e.target.classList.remove('dragging');
+                pool.appendChild(card);
+            });
+        },
+
+        allowDrop: (e) => {
+            e.preventDefault();
+            e.currentTarget.classList.add('drag-over');
+        },
+
+        drop: (e, zoneId) => {
+            e.preventDefault();
+            const zoneEl = document.getElementById(`zone-${zoneId}`);
+            zoneEl.classList.remove('drag-over');
+            
+            const cardId = e.dataTransfer.getData("text");
+            const cardEl = document.getElementById(`card-${cardId}`);
+            if(!cardEl) return;
+
+            const correctType = cardEl.dataset.type;
+            
+            if (correctType === zoneId) {
+                // Correct
+                state.game.combo++;
+                const comboBonus = state.game.combo > 1 ? state.game.combo * 2 : 0;
+                state.game.score += (10 + comboBonus);
+                state.game.completedCount++;
+                
+                // Visuals
+                zoneEl.classList.add('correct-flash');
+                setTimeout(() => zoneEl.classList.remove('correct-flash'), 500);
+                
+                // Particle effect (simplified)
+                cardEl.style.transform = "scale(0)";
+                setTimeout(() => cardEl.remove(), 300);
+
+                // Combo UI
+                const comboEl = document.getElementById('combo-display');
+                if(state.game.combo > 1) {
+                    comboEl.innerText = `COMBO x${state.game.combo}!`;
+                    comboEl.classList.remove('hidden');
+                    // Reset animation
+                    comboEl.style.animation = 'none';
+                    comboEl.offsetHeight; /* trigger reflow */
+                    comboEl.style.animation = null; 
+                }
+
+                document.getElementById('game-remaining').innerText = 
+                    document.getElementById('game-pool').children.length - 1;
+
+                if (document.getElementById('game-pool').children.length <= 1) {
+                    setTimeout(() => simulator.end(true), 500);
+                }
+
+            } else {
+                // Wrong
+                state.game.combo = 0;
+                state.game.score = Math.max(0, state.game.score - 5);
+                document.getElementById('combo-display').classList.add('hidden');
+                
+                zoneEl.classList.add('wrong-flash');
+                setTimeout(() => zoneEl.classList.remove('wrong-flash'), 500);
+                
+                // Shake card
+                cardEl.animate([
+                    { transform: 'translateX(0)' },
+                    { transform: 'translateX(-10px)' },
+                    { transform: 'translateX(10px)' },
+                    { transform: 'translateX(0)' }
+                ], { duration: 300 });
+            }
+            
+            document.getElementById('game-score').innerText = state.game.score;
+        },
+
+        end: (success) => {
+            clearInterval(state.game.timerInterval);
+            state.game.active = false;
+            
+            if (success) {
+                alert(`挑战成功！得分：${state.game.score}`);
+                levelManager.finishSubLevel();
+            } else {
+                alert("时间到！挑战失败，请重试。");
+                levelManager.switchTab('game'); // Reset to start overlay
+            }
+        }
+    };
+
+    // --- Init ---
+    levelManager.init();
+
+</script>
+</body>
+</html>
